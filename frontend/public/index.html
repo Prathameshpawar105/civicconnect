@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+  CivicConnect — Frontend (Connected to Real Node.js Backend)
+  frontend/public/index.html
+================================================================================
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicConnect — Report. Track. Resolve.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --clr-bg:#0a0f1e; --clr-surface:#111827; --clr-card:#161d2e;
+      --clr-border:rgba(255,255,255,0.08); --clr-primary:#00d4aa;
+      --clr-secondary:#f59e0b; --clr-accent:#6366f1;
+      --clr-danger:#ef4444; --clr-warning:#f97316; --clr-success:#22c55e;
+      --clr-text:#e2e8f0; --clr-muted:#64748b;
+      --clr-glass:rgba(255,255,255,0.04);
+      --shadow-card:0 4px 24px rgba(0,0,0,0.4);
+      --shadow-glow:0 0 40px rgba(0,212,170,0.15);
+      --radius:14px; --radius-sm:8px;
+      --font-head:'Syne',sans-serif; --font-body:'DM Sans',sans-serif;
+      --transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{font-family:var(--font-body);background:var(--clr-bg);color:var(--clr-text);line-height:1.6;overflow-x:hidden}
+    ::-webkit-scrollbar{width:6px} ::-webkit-scrollbar-track{background:var(--clr-bg)} ::-webkit-scrollbar-thumb{background:var(--clr-primary);border-radius:99px}
+    h1,h2,h3,h4,h5{font-family:var(--font-head);font-weight:700;line-height:1.2}
+    a{color:var(--clr-primary);text-decoration:none} img{max-width:100%;display:block}
+    .container{max-width:1200px;margin:0 auto;padding:0 24px}
+    .section{padding:90px 0} .section-sm{padding:60px 0}
+    .text-center{text-align:center} .hidden{display:none!important}
+    .section-tag{display:inline-block;background:rgba(0,212,170,0.12);border:1px solid rgba(0,212,170,0.3);color:var(--clr-primary);font-size:12px;font-weight:600;letter-spacing:2px;text-transform:uppercase;padding:6px 16px;border-radius:99px;margin-bottom:16px}
+    .section-title{font-size:clamp(28px,4vw,44px);margin-bottom:16px;background:linear-gradient(135deg,#fff 40%,var(--clr-primary));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .section-subtitle{color:var(--clr-muted);font-size:17px;max-width:560px;margin:0 auto 48px}
+    .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;border:none;border-radius:var(--radius-sm);font-family:var(--font-body);font-size:15px;font-weight:600;cursor:pointer;transition:var(--transition);white-space:nowrap}
+    .btn-primary{background:linear-gradient(135deg,var(--clr-primary),#00b892);color:#0a0f1e}
+    .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,212,170,0.4)}
+    .btn-secondary{background:transparent;color:var(--clr-primary);border:1.5px solid var(--clr-primary)}
+    .btn-secondary:hover{background:rgba(0,212,170,0.1);transform:translateY(-2px)}
+    .btn-danger{background:var(--clr-danger);color:#fff}
+    .btn-sm{padding:8px 18px;font-size:13px} .btn-full{width:100%;justify-content:center}
+    .card{background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius);padding:24px;transition:var(--transition)}
+    .card:hover{border-color:rgba(0,212,170,0.3);box-shadow:var(--shadow-glow);transform:translateY(-4px)}
+    .badge{display:inline-block;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:600}
+    .badge-pending{background:rgba(239,68,68,0.15);color:var(--clr-danger)}
+    .badge-progress{background:rgba(249,115,22,0.15);color:var(--clr-warning)}
+    .badge-resolved{background:rgba(34,197,94,0.15);color:var(--clr-success)}
+    .grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px}
+    .grid-4{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px}
+    #navbar{position:fixed;top:0;left:0;right:0;z-index:1000;padding:16px 0;transition:var(--transition);background:rgba(10,15,30,0.8);backdrop-filter:blur(20px);border-bottom:1px solid transparent}
+    #navbar.scrolled{border-bottom-color:var(--clr-border);box-shadow:0 4px 24px rgba(0,0,0,0.3)}
+    .nav-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+    .nav-logo{font-family:var(--font-head);font-size:22px;font-weight:800;color:#fff;display:flex;align-items:center;gap:10px}
+    .nav-logo span{color:var(--clr-primary)}
+    .nav-logo .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--clr-primary),var(--clr-accent));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff}
+    .nav-links{display:flex;align-items:center;gap:4px;list-style:none}
+    .nav-links a{color:var(--clr-muted);font-size:14px;font-weight:500;padding:8px 14px;border-radius:var(--radius-sm);transition:var(--transition);display:flex;align-items:center;gap:6px}
+    .nav-links a:hover,.nav-links a.active{color:#fff;background:rgba(255,255,255,0.06)}
+    .nav-links a.active{color:var(--clr-primary)}
+    .nav-actions{display:flex;gap:10px;align-items:center}
+    .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px}
+    .hamburger span{width:24px;height:2px;background:var(--clr-text);border-radius:99px;transition:var(--transition)}
+    #home-hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding-top:80px}
+    .hero-bg{position:absolute;inset:0;background:linear-gradient(135deg,rgba(10,15,30,0.92) 0%,rgba(10,15,30,0.7) 100%),url('https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?w=1800&q=80') center/cover no-repeat}
+    .hero-bg::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 60%,rgba(0,212,170,0.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(99,102,241,0.10) 0%,transparent 50%)}
+    .hero-content{position:relative;z-index:2;max-width:700px}
+    .hero-eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(0,212,170,0.1);border:1px solid rgba(0,212,170,0.25);color:var(--clr-primary);padding:8px 18px;border-radius:99px;font-size:13px;font-weight:600;letter-spacing:1px;margin-bottom:28px;animation:fadeInUp 0.6s ease both}
+    .hero-title{font-size:clamp(36px,5.5vw,72px);font-weight:800;line-height:1.05;margin-bottom:24px;animation:fadeInUp 0.6s 0.1s ease both}
+    .hero-title .highlight{background:linear-gradient(135deg,var(--clr-primary),#00b892);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+    .hero-desc{color:var(--clr-muted);font-size:18px;line-height:1.7;margin-bottom:36px;animation:fadeInUp 0.6s 0.2s ease both}
+    .hero-actions{display:flex;gap:16px;flex-wrap:wrap;animation:fadeInUp 0.6s 0.3s ease both}
+    .hero-scroll{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--clr-muted);font-size:12px;animation:bounce 2s infinite}
+    .hero-stat-float{position:absolute;right:5%;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:16px;z-index:2;animation:fadeInRight 0.8s 0.4s ease both}
+    .hero-stat-card{background:rgba(17,24,39,0.85);backdrop-filter:blur(20px);border:1px solid var(--clr-border);border-radius:var(--radius);padding:16px 20px;text-align:center;min-width:140px}
+    .hero-stat-num{font-family:var(--font-head);font-size:28px;font-weight:800;color:var(--clr-primary);display:block}
+    .hero-stat-label{font-size:11px;color:var(--clr-muted);text-transform:uppercase;letter-spacing:1px}
+    #statistics{padding:60px 0;background:linear-gradient(180deg,transparent,rgba(0,212,170,0.04),transparent)}
+    .stat-card{text-align:center;padding:32px 24px;border-radius:var(--radius);background:var(--clr-card);border:1px solid var(--clr-border);position:relative;overflow:hidden;transition:var(--transition)}
+    .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+    .stat-card.primary::before{background:var(--clr-primary)} .stat-card.secondary::before{background:var(--clr-secondary)} .stat-card.accent::before{background:var(--clr-accent)} .stat-card.success::before{background:var(--clr-success)}
+    .stat-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-glow)}
+    .stat-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin:0 auto 16px}
+    .stat-icon.primary{background:rgba(0,212,170,0.12);color:var(--clr-primary)} .stat-icon.secondary{background:rgba(245,158,11,0.12);color:var(--clr-secondary)} .stat-icon.accent{background:rgba(99,102,241,0.12);color:var(--clr-accent)} .stat-icon.success{background:rgba(34,197,94,0.12);color:var(--clr-success)}
+    .stat-num{font-family:var(--font-head);font-size:42px;font-weight:800;color:#fff;display:block}
+    .stat-label{color:var(--clr-muted);font-size:14px;margin-top:6px}
+    #how-it-works{background:var(--clr-surface)}
+    .steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;position:relative}
+    .steps-grid::before{content:'';position:absolute;top:60px;left:15%;right:15%;height:2px;background:linear-gradient(90deg,var(--clr-primary),var(--clr-accent),var(--clr-secondary));opacity:0.3}
+    .step-item{text-align:center;padding:32px 24px;position:relative}
+    .step-num{width:64px;height:64px;background:linear-gradient(135deg,var(--clr-primary),var(--clr-accent));border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:22px;font-weight:800;color:#fff;margin:0 auto 20px;position:relative;z-index:1;box-shadow:0 0 0 8px rgba(0,212,170,0.1)}
+    .step-icon-img{width:100%;height:160px;object-fit:cover;border-radius:var(--radius);margin-bottom:16px}
+    .step-title{font-size:18px;font-weight:700;margin-bottom:8px}
+    .step-desc{color:var(--clr-muted);font-size:14px}
+    #awareness .awareness-card{border-radius:var(--radius);overflow:hidden;background:var(--clr-card);border:1px solid var(--clr-border);transition:var(--transition)}
+    #awareness .awareness-card:hover{transform:translateY(-6px);box-shadow:var(--shadow-glow)}
+    .awareness-img{width:100%;height:200px;object-fit:cover}
+    .awareness-body{padding:20px}
+    .awareness-icon{width:40px;height:40px;border-radius:10px;background:rgba(0,212,170,0.12);display:flex;align-items:center;justify-content:center;color:var(--clr-primary);font-size:18px;margin-bottom:12px}
+    .awareness-body h3{font-size:17px;margin-bottom:8px} .awareness-body p{color:var(--clr-muted);font-size:14px;line-height:1.6}
+    #issue-examples{background:var(--clr-surface)}
+    .issue-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+    .issue-thumb{border-radius:var(--radius);overflow:hidden;position:relative;aspect-ratio:1}
+    .issue-thumb img{width:100%;height:100%;object-fit:cover;transition:transform 0.4s ease}
+    .issue-thumb:hover img{transform:scale(1.08)}
+    .issue-thumb-label{position:absolute;bottom:0;left:0;right:0;padding:8px 12px;background:linear-gradient(transparent,rgba(0,0,0,0.85));font-size:12px;font-weight:600;color:#fff}
+    .contact-card{background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius);padding:24px;transition:var(--transition)}
+    .contact-card:hover{border-color:rgba(0,212,170,0.3);transform:translateY(-4px)}
+    .contact-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px}
+    .emergency-card{background:linear-gradient(135deg,rgba(239,68,68,0.08),rgba(249,115,22,0.08));border-color:rgba(239,68,68,0.2)}
+    .emergency-card:hover{border-color:rgba(239,68,68,0.5)}
+    .emergency-num{font-family:var(--font-head);font-size:36px;font-weight:800;color:var(--clr-danger)}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);backdrop-filter:blur(8px);z-index:2000;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.3s ease}
+    .modal-overlay.active{opacity:1;pointer-events:all}
+    .modal{background:var(--clr-surface);border:1px solid var(--clr-border);border-radius:calc(var(--radius)*1.5);padding:40px;width:100%;max-width:480px;transform:translateY(20px) scale(0.97);transition:transform 0.3s ease;position:relative;max-height:90vh;overflow-y:auto}
+    .modal-overlay.active .modal{transform:translateY(0) scale(1)}
+    .modal-close{position:absolute;top:16px;right:16px;width:36px;height:36px;background:rgba(255,255,255,0.06);border:none;border-radius:50%;cursor:pointer;color:var(--clr-muted);font-size:16px;display:flex;align-items:center;justify-content:center;transition:var(--transition)}
+    .modal-close:hover{background:rgba(255,255,255,0.12);color:#fff}
+    .modal-title{font-size:24px;font-weight:700;margin-bottom:8px} .modal-sub{color:var(--clr-muted);font-size:14px;margin-bottom:28px}
+    .form-group{margin-bottom:20px}
+    .form-label{display:block;font-size:13px;font-weight:600;color:var(--clr-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+    .form-control{width:100%;background:var(--clr-card);border:1.5px solid var(--clr-border);border-radius:var(--radius-sm);padding:12px 16px;color:var(--clr-text);font-family:var(--font-body);font-size:15px;transition:var(--transition);outline:none}
+    .form-control:focus{border-color:var(--clr-primary);box-shadow:0 0 0 3px rgba(0,212,170,0.1)}
+    .form-control::placeholder{color:var(--clr-muted)}
+    select.form-control option{background:var(--clr-card)}
+    textarea.form-control{resize:vertical;min-height:100px}
+    .upload-area{border:2px dashed var(--clr-border);border-radius:var(--radius);padding:32px;text-align:center;cursor:pointer;transition:var(--transition);position:relative}
+    .upload-area:hover,.upload-area.dragover{border-color:var(--clr-primary);background:rgba(0,212,170,0.04)}
+    .upload-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .upload-icon{font-size:36px;color:var(--clr-muted);margin-bottom:12px}
+    .upload-preview{max-height:180px;border-radius:var(--radius-sm);margin-top:12px;object-fit:cover}
+    .form-error{color:var(--clr-danger);font-size:12px;margin-top:6px}
+    .form-success{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:var(--clr-success);padding:14px 18px;border-radius:var(--radius-sm);font-size:14px;margin-bottom:16px}
+    .form-msg-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--clr-danger);padding:14px 18px;border-radius:var(--radius-sm);font-size:14px;margin-bottom:16px}
+    .page{display:none;padding-top:80px} .page.active{display:block}
+    .page-hero{padding:60px 0 40px;background:linear-gradient(180deg,var(--clr-surface) 0%,transparent 100%);text-align:center}
+    .page-hero h1{font-size:clamp(28px,4vw,48px);margin-bottom:12px} .page-hero p{color:var(--clr-muted);font-size:16px}
+    #page-dashboard .dash-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-bottom:36px}
+    .dash-stat{background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius);padding:24px;display:flex;align-items:center;gap:16px}
+    .dash-stat-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .dash-stat-val{font-family:var(--font-head);font-size:32px;font-weight:800}
+    .dash-stat-lbl{color:var(--clr-muted);font-size:13px}
+    .issue-card{background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius);overflow:hidden;transition:var(--transition)}
+    .issue-card:hover{border-color:rgba(0,212,170,0.2);transform:translateY(-3px)}
+    .issue-card-img{width:100%;height:180px;object-fit:cover}
+    .issue-card-body{padding:18px}
+    .issue-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;gap:8px}
+    .issue-card-title{font-size:16px;font-weight:700;flex:1}
+    .issue-meta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+    .issue-meta-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--clr-muted)}
+    .issue-meta-item i{color:var(--clr-primary);font-size:11px}
+    #map-container,#heatmap-container{width:100%;height:500px;border-radius:var(--radius);border:1px solid var(--clr-border);overflow:hidden}
+    .map-filter-bar{background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius);padding:20px;margin-bottom:24px}
+    .map-filter-bar .filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+    .map-filter-bar .form-group{margin-bottom:0;min-width:160px}
+    .admin-table-wrap{overflow-x:auto}
+    table.admin-table{width:100%;border-collapse:collapse;font-size:14px}
+    .admin-table th{text-align:left;padding:14px 16px;background:var(--clr-card);color:var(--clr-muted);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--clr-border)}
+    .admin-table td{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:middle}
+    .admin-table tr:hover td{background:rgba(255,255,255,0.02)}
+    .admin-table .thumb{width:48px;height:48px;border-radius:8px;object-fit:cover}
+    #chatbot-fab{position:fixed;bottom:32px;right:32px;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,var(--clr-primary),var(--clr-accent));display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;cursor:pointer;z-index:999;box-shadow:0 8px 32px rgba(0,212,170,0.4);transition:var(--transition);border:none}
+    #chatbot-fab:hover{transform:scale(1.1) rotate(10deg)}
+    #chatbot-window{position:fixed;bottom:108px;right:32px;width:360px;background:var(--clr-surface);border:1px solid var(--clr-border);border-radius:calc(var(--radius)*1.5);box-shadow:var(--shadow-card);z-index:999;display:none;flex-direction:column;overflow:hidden}
+    #chatbot-window.open{display:flex;animation:slideUp 0.3s ease}
+    .chat-header{background:linear-gradient(135deg,var(--clr-primary),var(--clr-accent));padding:16px 20px;display:flex;align-items:center;justify-content:space-between;color:#fff}
+    .chat-header h4{font-size:16px;font-weight:700} .chat-header span{font-size:12px;opacity:0.8}
+    .chat-close{background:none;border:none;color:#fff;cursor:pointer;font-size:18px}
+    .chat-messages{padding:16px;max-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+    .chat-msg{max-width:80%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.5}
+    .chat-msg.bot{background:var(--clr-card);border:1px solid var(--clr-border);align-self:flex-start}
+    .chat-msg.user{background:var(--clr-primary);color:#0a0f1e;align-self:flex-end;font-weight:600}
+    .chat-input-row{padding:12px 16px;border-top:1px solid var(--clr-border);display:flex;gap:8px}
+    .chat-input-row input{flex:1;background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius-sm);padding:10px 14px;color:var(--clr-text);font-size:14px;outline:none;font-family:var(--font-body)}
+    .chat-send{background:var(--clr-primary);border:none;border-radius:var(--radius-sm);padding:10px 14px;color:#0a0f1e;cursor:pointer;font-size:16px;transition:var(--transition)}
+    .chat-send:hover{background:#00b892}
+    .chat-suggestions{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 12px}
+    .chat-chip{background:rgba(0,212,170,0.08);border:1px solid rgba(0,212,170,0.2);color:var(--clr-primary);padding:6px 12px;border-radius:99px;font-size:12px;cursor:pointer;transition:var(--transition)}
+    .chat-chip:hover{background:rgba(0,212,170,0.15)}
+    footer{background:var(--clr-surface);border-top:1px solid var(--clr-border);padding:60px 0 32px}
+    .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:48px}
+    .footer-logo{font-family:var(--font-head);font-size:22px;font-weight:800;margin-bottom:12px;color:#fff}
+    .footer-logo span{color:var(--clr-primary)}
+    .footer-about{color:var(--clr-muted);font-size:14px;line-height:1.7;margin-bottom:20px}
+    .social-links{display:flex;gap:12px}
+    .social-link{width:40px;height:40px;border:1px solid var(--clr-border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--clr-muted);font-size:16px;transition:var(--transition)}
+    .social-link:hover{border-color:var(--clr-primary);color:var(--clr-primary);transform:translateY(-3px)}
+    .footer-heading{font-family:var(--font-head);font-size:15px;font-weight:700;margin-bottom:16px}
+    .footer-links{list-style:none;display:flex;flex-direction:column;gap:10px}
+    .footer-links a{color:var(--clr-muted);font-size:14px;transition:var(--transition);display:flex;align-items:center;gap:6px}
+    .footer-links a:hover{color:var(--clr-primary)}
+    .footer-bottom{border-top:1px solid var(--clr-border);padding-top:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+    .footer-bottom p{color:var(--clr-muted);font-size:13px}
+    #toast-container{position:fixed;top:100px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+    .toast{background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius-sm);padding:14px 20px;font-size:14px;max-width:320px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow-card);animation:slideInRight 0.3s ease}
+    .toast.success{border-color:rgba(34,197,94,0.3)} .toast.error{border-color:rgba(239,68,68,0.3)} .toast.info{border-color:rgba(99,102,241,0.3)}
+    .toast i{font-size:18px} .toast.success i{color:var(--clr-success)} .toast.error i{color:var(--clr-danger)} .toast.info i{color:var(--clr-accent)}
+    .spinner{width:40px;height:40px;border:3px solid var(--clr-border);border-top-color:var(--clr-primary);border-radius:50%;animation:spin 0.8s linear infinite;margin:40px auto}
+    @keyframes fadeInUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeInRight{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}
+    @keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes slideInRight{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
+    @keyframes bounce{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(8px)}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .animate-in{animation:fadeInUp 0.5s ease both}
+    .tab-bar{display:flex;gap:4px;background:var(--clr-card);border:1px solid var(--clr-border);border-radius:var(--radius-sm);padding:4px;margin-bottom:28px}
+    .tab-btn{flex:1;padding:10px;background:none;border:none;border-radius:var(--radius-sm);color:var(--clr-muted);cursor:pointer;font-family:var(--font-body);font-size:14px;font-weight:600;transition:var(--transition)}
+    .tab-btn.active{background:var(--clr-primary);color:#0a0f1e}
+    .progress-bar{height:6px;background:var(--clr-border);border-radius:99px;overflow:hidden;margin-top:8px}
+    .progress-fill{height:100%;border-radius:99px;background:var(--clr-primary);transition:width 1s ease}
+    .auth-tabs{display:flex;gap:0;border-bottom:1px solid var(--clr-border);margin-bottom:28px}
+    .auth-tab{flex:1;padding:12px;background:none;border:none;color:var(--clr-muted);font-family:var(--font-head);font-size:15px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;transition:var(--transition)}
+    .auth-tab.active{color:var(--clr-primary);border-bottom-color:var(--clr-primary)}
+    .chart-container{position:relative;height:260px}
+    #report-map{height:280px;border-radius:var(--radius-sm);border:1px solid var(--clr-border)}
+    .location-selected{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--clr-primary);margin-top:8px}
+    .empty-state{text-align:center;padding:60px 20px;color:var(--clr-muted)}
+    .empty-state i{font-size:56px;opacity:0.3;margin-bottom:16px;display:block}
+    .empty-state h3{font-size:18px;color:var(--clr-text);margin-bottom:8px}
+    @media(max-width:768px){.nav-links,.nav-actions{display:none}.hamburger{display:flex}.nav-links.open{display:flex;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:var(--clr-surface);border-bottom:1px solid var(--clr-border);padding:16px;gap:4px}.hero-stat-float{display:none}.hero-title{font-size:36px}#page-dashboard .dash-stats{grid-template-columns:1fr}.footer-grid{grid-template-columns:1fr 1fr;gap:32px}.steps-grid::before{display:none}#chatbot-window{width:calc(100vw - 48px);right:24px}.modal{padding:28px 20px}}
+    @media(max-width:480px){.footer-grid{grid-template-columns:1fr}.hero-actions{flex-direction:column}.hero-actions .btn{width:100%;justify-content:center}}
+  </style>
+</head>
+<body>
+
+<nav id="navbar">
+  <div class="container nav-inner">
+    <a class="nav-logo" href="#" onclick="showPage('home')">
+      <div class="logo-icon"><i class="fas fa-city"></i></div>
+      Civic<span>Connect</span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#" onclick="showPage('home')" id="nav-home" class="active"><i class="fas fa-home"></i> Home</a></li>
+      <li><a href="#" onclick="showPage('report')" id="nav-report"><i class="fas fa-plus-circle"></i> Report Issue</a></li>
+      <li><a href="#" onclick="showPage('map')" id="nav-map"><i class="fas fa-map-marked-alt"></i> Issue Map</a></li>
+      <li><a href="#" onclick="showPage('govt')" id="nav-govt"><i class="fas fa-landmark"></i> Gov. Contacts</a></li>
+      <li id="nav-dashboard-link" class="hidden"><a href="#" onclick="showPage('dashboard')" id="nav-dash"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
+      <li id="nav-admin-link" class="hidden"><a href="#" onclick="showPage('admin')" id="nav-admin"><i class="fas fa-shield-alt"></i> Admin</a></li>
+    </ul>
+    <div class="nav-actions" id="navActions">
+      <button class="btn btn-secondary btn-sm" id="btn-login-open" onclick="openAuthModal('login')"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <button class="btn btn-primary btn-sm" id="btn-signup-open" onclick="openAuthModal('signup')"><i class="fas fa-user-plus"></i> Sign Up</button>
+      <div class="hidden" id="user-menu">
+        <button class="btn btn-secondary btn-sm" onclick="showPage('dashboard')"><i class="fas fa-user-circle"></i> <span id="user-name-nav">User</span></button>
+        <button class="btn btn-sm" style="background:rgba(239,68,68,0.15);color:var(--clr-danger)" onclick="logout()"><i class="fas fa-sign-out-alt"></i></button>
+      </div>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <section id="home-hero">
+    <div class="hero-bg"></div>
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-eyebrow"><i class="fas fa-satellite-dish"></i> Live Civic Reporting Platform</div>
+        <h1 class="hero-title">Your City.<br>Your Voice.<br><span class="highlight">Your Power.</span></h1>
+        <p class="hero-desc">CivicConnect empowers citizens to report potholes, garbage, broken streetlights and other civic issues — and track them until resolved.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="showPage('report')"><i class="fas fa-camera"></i> Report an Issue</button>
+          <button class="btn btn-secondary" onclick="showPage('map')"><i class="fas fa-map"></i> View Issue Map</button>
+        </div>
+      </div>
+    </div>
+    <div class="hero-stat-float">
+      <div class="hero-stat-card"><span class="hero-stat-num" id="hero-s1">...</span><span class="hero-stat-label">Issues Reported</span></div>
+      <div class="hero-stat-card"><span class="hero-stat-num" id="hero-s2">...</span><span class="hero-stat-label">Resolved</span></div>
+      <div class="hero-stat-card"><span class="hero-stat-num" id="hero-s3">...</span><span class="hero-stat-label">Citizens Joined</span></div>
+    </div>
+    <div class="hero-scroll"><i class="fas fa-chevron-down"></i><span>Scroll to explore</span></div>
+  </section>
+
+  <section id="statistics" class="section-sm">
+    <div class="container">
+      <div class="grid-4" id="stats-grid">
+        <div class="stat-card primary animate-in"><div class="stat-icon primary"><i class="fas fa-exclamation-triangle"></i></div><span class="stat-num" id="s-total">...</span><p class="stat-label">Total Issues Reported</p><div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div></div>
+        <div class="stat-card secondary animate-in" style="animation-delay:0.1s"><div class="stat-icon secondary"><i class="fas fa-check-circle"></i></div><span class="stat-num" id="s-resolved">...</span><p class="stat-label">Issues Resolved</p><div class="progress-bar"><div class="progress-fill" style="width:78%;background:var(--clr-success)"></div></div></div>
+        <div class="stat-card accent animate-in" style="animation-delay:0.2s"><div class="stat-icon accent"><i class="fas fa-clock"></i></div><span class="stat-num" id="s-pending">...</span><p class="stat-label">Pending Issues</p><div class="progress-bar"><div class="progress-fill" style="width:22%;background:var(--clr-danger)"></div></div></div>
+        <div class="stat-card success animate-in" style="animation-delay:0.3s"><div class="stat-icon success"><i class="fas fa-users"></i></div><span class="stat-num" id="s-users">...</span><p class="stat-label">Registered Citizens</p><div class="progress-bar"><div class="progress-fill" style="width:95%;background:var(--clr-accent)"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section">
+    <div class="container text-center">
+      <span class="section-tag">Process</span>
+      <h2 class="section-title">How CivicConnect Works</h2>
+      <p class="section-subtitle">Three simple steps from spotting the issue to getting it resolved.</p>
+      <div class="steps-grid">
+        <div class="step-item"><div class="step-num">1</div><img class="step-icon-img" src="https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=600&q=80" alt="Take Photo" loading="lazy"/><h3 class="step-title">Spot &amp; Photograph</h3><p class="step-desc">See a civic issue? Take a clear photo of the problem on your phone.</p></div>
+        <div class="step-item"><div class="step-num">2</div><img class="step-icon-img" src="https://images.unsplash.com/photo-1551650975-87deedd944c3?w=600&q=80" alt="Upload" loading="lazy"/><h3 class="step-title">Report on CivicConnect</h3><p class="step-desc">Upload the photo, describe the issue, and pin the exact location on the map.</p></div>
+        <div class="step-item"><div class="step-num">3</div><img class="step-icon-img" src="https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=600&q=80" alt="Resolve" loading="lazy"/><h3 class="step-title">Authorities Resolve</h3><p class="step-desc">Civic authorities receive your report, review it, and resolve it — you get notified!</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="issue-examples" class="section">
+    <div class="container">
+      <div class="text-center" style="margin-bottom:40px"><span class="section-tag">Issues We Handle</span><h2 class="section-title">Common Civic Problems</h2><p class="section-subtitle">From broken roads to garbage dumps — we track every civic issue.</p></div>
+      <div class="issue-gallery">
+        <div class="issue-thumb"><img src="https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&q=80" alt="Pothole" loading="lazy"/><div class="issue-thumb-label"><i class="fas fa-road"></i> Pothole</div></div>
+        <div class="issue-thumb"><img src="https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=400&q=80" alt="Garbage" loading="lazy"/><div class="issue-thumb-label"><i class="fas fa-trash"></i> Garbage Dump</div></div>
+        <div class="issue-thumb"><img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=80" alt="Streetlight" loading="lazy"/><div class="issue-thumb-label"><i class="fas fa-lightbulb"></i> Broken Streetlight</div></div>
+        <div class="issue-thumb"><img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&q=80" alt="Water" loading="lazy"/><div class="issue-thumb-label"><i class="fas fa-tint"></i> Water Leakage</div></div>
+        <div class="issue-thumb"><img src="https://images.unsplash.com/photo-1624958723474-14a6940b3bcf?w=400&q=80" alt="Road" loading="lazy"/><div class="issue-thumb-label"><i class="fas fa-construction"></i> Road Damage</div></div>
+        <div class="issue-thumb"><img src="https://images.unsplash.com/photo-1605627079912-97c3810a11a4?w=400&q=80" alt="Manhole" loading="lazy"/><div class="issue-thumb-label"><i class="fas fa-circle-notch"></i> Manhole</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="awareness" class="section">
+    <div class="container">
+      <div class="text-center" style="margin-bottom:48px"><span class="section-tag">Awareness</span><h2 class="section-title">Protect Our Environment</h2><p class="section-subtitle">Small actions create big change. Let's build a cleaner, greener city together.</p></div>
+      <div class="grid-4">
+        <div class="awareness-card"><img class="awareness-img" src="https://images.unsplash.com/photo-1569163139599-0f4517e36f51?w=600&q=80" alt="Air Pollution" loading="lazy"/><div class="awareness-body"><div class="awareness-icon"><i class="fas fa-wind"></i></div><h3>Air Pollution Effects</h3><p>Poor air quality causes respiratory diseases, heart problems & reduces life expectancy.</p></div></div>
+        <div class="awareness-card"><img class="awareness-img" src="https://images.unsplash.com/photo-1501854140801-50d01698950b?w=600&q=80" alt="Sun Protection" loading="lazy"/><div class="awareness-body"><div class="awareness-icon"><i class="fas fa-sun"></i></div><h3>Sun Protection Tips</h3><p>Increasing UV exposure due to depleted ozone. Plant trees, reduce emissions, wear SPF protection.</p></div></div>
+        <div class="awareness-card"><img class="awareness-img" src="https://images.unsplash.com/photo-1542601906897-ecd0b88b4bd8?w=600&q=80" alt="Plastic Waste" loading="lazy"/><div class="awareness-body"><div class="awareness-icon"><i class="fas fa-recycle"></i></div><h3>Reduce Plastic Waste</h3><p>Plastic takes 450+ years to decompose. Say no to single-use plastics.</p></div></div>
+        <div class="awareness-card"><img class="awareness-img" src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80" alt="Clean City" loading="lazy"/><div class="awareness-body"><div class="awareness-icon"><i class="fas fa-city"></i></div><h3>Keep City Clean</h3><p>A clean city means healthy citizens. Report illegal garbage dumps immediately.</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section-sm" style="background:var(--clr-surface)">
+    <div class="container text-center">
+      <h2 style="font-size:clamp(26px,3.5vw,40px);margin-bottom:16px">Ready to Make Your <span style="color:var(--clr-primary)">City Better?</span></h2>
+      <p style="color:var(--clr-muted);margin-bottom:32px;font-size:17px">Join thousands of citizens already making a difference.</p>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="openAuthModal('signup')"><i class="fas fa-user-plus"></i> Join CivicConnect</button>
+        <button class="btn btn-secondary" onclick="showPage('report')"><i class="fas fa-flag"></i> Report an Issue</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- GOVERNMENT CONTACTS PAGE -->
+<div id="page-govt" class="page">
+  <div class="page-hero"><div class="container"><span class="section-tag"><i class="fas fa-landmark"></i> Government Directory</span><h1>Government &amp; Emergency Contacts</h1><p>Official contact information for civic authorities and emergency services.</p></div></div>
+  <div class="container section-sm">
+    <div style="margin-bottom:48px">
+      <h2 style="font-family:var(--font-head);margin-bottom:24px;display:flex;align-items:center;gap:10px"><span style="color:var(--clr-danger)"><i class="fas fa-phone-alt"></i></span> Emergency Services</h2>
+      <div class="grid-3">
+        <div class="contact-card emergency-card text-center"><div class="contact-icon" style="background:rgba(239,68,68,0.15);color:var(--clr-danger);font-size:28px;width:64px;height:64px;margin:0 auto 16px;border-radius:50%"><i class="fas fa-shield-alt"></i></div><div class="emergency-num">100</div><h3 style="margin:8px 0 4px;font-size:18px">Police</h3><p style="color:var(--clr-muted);font-size:13px">For law enforcement emergencies</p><a href="tel:100" class="btn btn-danger btn-sm" style="margin-top:16px;display:inline-flex"><i class="fas fa-phone"></i> Call 100</a></div>
+        <div class="contact-card emergency-card text-center"><div class="contact-icon" style="background:rgba(249,115,22,0.15);color:var(--clr-warning);font-size:28px;width:64px;height:64px;margin:0 auto 16px;border-radius:50%"><i class="fas fa-ambulance"></i></div><div class="emergency-num" style="color:var(--clr-warning)">108</div><h3 style="margin:8px 0 4px;font-size:18px">Ambulance</h3><p style="color:var(--clr-muted);font-size:13px">Medical emergency response</p><a href="tel:108" class="btn btn-sm" style="margin-top:16px;display:inline-flex;background:var(--clr-warning);color:#0a0f1e"><i class="fas fa-phone"></i> Call 108</a></div>
+        <div class="contact-card emergency-card text-center"><div class="contact-icon" style="background:rgba(239,68,68,0.15);color:#ff6b35;font-size:28px;width:64px;height:64px;margin:0 auto 16px;border-radius:50%"><i class="fas fa-fire"></i></div><div class="emergency-num" style="color:#ff6b35">101</div><h3 style="margin:8px 0 4px;font-size:18px">Fire Brigade</h3><p style="color:var(--clr-muted);font-size:13px">Fire &amp; rescue operations</p><a href="tel:101" class="btn btn-sm" style="margin-top:16px;display:inline-flex;background:#ff6b35;color:#fff"><i class="fas fa-phone"></i> Call 101</a></div>
+      </div>
+    </div>
+    <div style="margin-bottom:48px">
+      <h2 style="font-family:var(--font-head);margin-bottom:24px"><i class="fas fa-building" style="color:var(--clr-primary)"></i> Municipal Corporation</h2>
+      <div class="grid-2">
+        <div class="contact-card"><div class="contact-icon" style="background:rgba(0,212,170,0.12);color:var(--clr-primary)"><i class="fas fa-map-marker-alt"></i></div><h3 style="margin-bottom:8px">Head Office Address</h3><p style="color:var(--clr-muted);font-size:14px">Municipal Corporation Building,<br>Civic Center, Main Road,<br>City — 400 001</p></div>
+        <div class="contact-card"><div class="contact-icon" style="background:rgba(0,212,170,0.12);color:var(--clr-primary)"><i class="fas fa-phone-volume"></i></div><h3 style="margin-bottom:16px">Helpline Numbers</h3><div style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;padding:10px;background:var(--clr-bg);border-radius:8px"><span style="font-size:14px">General Helpline</span><a href="tel:1916" style="font-weight:700;color:var(--clr-primary)">1916</a></div><div style="display:flex;justify-content:space-between;padding:10px;background:var(--clr-bg);border-radius:8px"><span style="font-size:14px">Complaint Cell</span><a href="tel:02222620062" style="font-weight:700;color:var(--clr-primary)">022-22620062</a></div></div></div>
+      </div>
+    </div>
+    <h2 style="font-family:var(--font-head);margin-bottom:24px"><i class="fas fa-sitemap" style="color:var(--clr-accent)"></i> City Departments</h2>
+    <div class="grid-3">
+      <div class="contact-card"><div class="contact-icon" style="background:rgba(34,197,94,0.12);color:var(--clr-success)"><i class="fas fa-leaf"></i></div><h3 style="margin-bottom:8px">Sanitation Department</h3><p style="color:var(--clr-muted);font-size:13px;margin-bottom:12px">Garbage collection, waste management</p><p style="font-size:13px;color:var(--clr-muted)"><i class="fas fa-phone" style="color:var(--clr-success)"></i> 1800-123-4567</p></div>
+      <div class="contact-card"><div class="contact-icon" style="background:rgba(99,102,241,0.12);color:var(--clr-accent)"><i class="fas fa-tint"></i></div><h3 style="margin-bottom:8px">Water Supply Department</h3><p style="color:var(--clr-muted);font-size:13px;margin-bottom:12px">Water leakage, supply complaints</p><p style="font-size:13px;color:var(--clr-muted)"><i class="fas fa-phone" style="color:var(--clr-accent)"></i> 1800-234-5678</p></div>
+      <div class="contact-card"><div class="contact-icon" style="background:rgba(245,158,11,0.12);color:var(--clr-secondary)"><i class="fas fa-bolt"></i></div><h3 style="margin-bottom:8px">Electricity Board</h3><p style="color:var(--clr-muted);font-size:13px;margin-bottom:12px">Streetlight issues, power outages</p><p style="font-size:13px;color:var(--clr-muted)"><i class="fas fa-phone" style="color:var(--clr-secondary)"></i> 1912</p></div>
+      <div class="contact-card"><div class="contact-icon" style="background:rgba(239,68,68,0.12);color:var(--clr-danger)"><i class="fas fa-road"></i></div><h3 style="margin-bottom:8px">Roads &amp; PWD</h3><p style="color:var(--clr-muted);font-size:13px;margin-bottom:12px">Pothole repairs, road damage</p><p style="font-size:13px;color:var(--clr-muted)"><i class="fas fa-phone" style="color:var(--clr-danger)"></i> 1800-345-6789</p></div>
+      <div class="contact-card"><div class="contact-icon" style="background:rgba(0,212,170,0.12);color:var(--clr-primary)"><i class="fas fa-tree"></i></div><h3 style="margin-bottom:8px">Parks &amp; Gardens</h3><p style="color:var(--clr-muted);font-size:13px;margin-bottom:12px">Park maintenance, tree plantation</p><p style="font-size:13px;color:var(--clr-muted)"><i class="fas fa-phone" style="color:var(--clr-primary)"></i> 1800-456-7890</p></div>
+      <div class="contact-card"><div class="contact-icon" style="background:rgba(99,102,241,0.12);color:var(--clr-accent)"><i class="fas fa-globe"></i></div><h3 style="margin-bottom:8px">Official Portal</h3><p style="color:var(--clr-muted);font-size:13px;margin-bottom:12px">Online services, RTI filing</p><a href="https://mahaonline.gov.in" target="_blank" class="btn btn-secondary btn-sm"><i class="fas fa-external-link-alt"></i> Visit Portal</a></div>
+    </div>
+    <div style="margin-top:48px"><h3 style="font-family:var(--font-head);margin-bottom:16px"><i class="fas fa-map-marked-alt" style="color:var(--clr-primary)"></i> Municipal Office Location</h3><div id="govt-map" style="height:300px;border-radius:var(--radius);border:1px solid var(--clr-border)"></div></div>
+  </div>
+</div>
+
+<!-- REPORT ISSUE PAGE -->
+<div id="page-report" class="page">
+  <div class="page-hero"><div class="container"><span class="section-tag"><i class="fas fa-plus-circle"></i> New Report</span><h1>Report a Civic Issue</h1><p>Fill in the details below. Your report will be reviewed by authorities.</p></div></div>
+  <div class="container section-sm">
+    <div style="max-width:700px;margin:0 auto">
+      <div id="report-success" class="hidden">
+        <div style="text-align:center;padding:60px 20px">
+          <div style="width:80px;height:80px;background:rgba(34,197,94,0.12);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:36px;color:var(--clr-success)"><i class="fas fa-check-circle"></i></div>
+          <h2 style="margin-bottom:8px">Issue Reported Successfully!</h2>
+          <p style="color:var(--clr-muted);margin-bottom:8px">Your Issue ID: <strong id="new-issue-id" style="color:var(--clr-primary)">CC-0000</strong></p>
+          <p style="color:var(--clr-muted);font-size:14px;margin-bottom:28px">Authorities have been notified. Track status in your dashboard.</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="showPage('dashboard')"><i class="fas fa-tachometer-alt"></i> View Dashboard</button>
+            <button class="btn btn-secondary" onclick="resetReportForm()"><i class="fas fa-plus"></i> Report Another</button>
+          </div>
+        </div>
+      </div>
+      <form id="report-form" onsubmit="submitReport(event)">
+        <div class="form-group">
+          <label class="form-label">Issue Photo</label>
+          <div class="upload-area" id="upload-area">
+            <input type="file" id="issue-image" accept="image/*" onchange="previewImage(this)" />
+            <div id="upload-placeholder"><div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div><p style="font-weight:600;margin-bottom:4px">Click or drag to upload photo</p><p style="color:var(--clr-muted);font-size:13px">JPG, PNG, WEBP up to 10MB</p></div>
+            <img id="upload-preview" class="upload-preview hidden" alt="Preview" />
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Issue Title *</label><input type="text" id="issue-title" class="form-control" placeholder="e.g. Large pothole on MG Road near Bus Stop 12" required /></div>
+        <div class="form-group"><label class="form-label">Description *</label><textarea id="issue-desc" class="form-control" rows="4" placeholder="Describe the issue in detail..." required></textarea></div>
+        <div class="form-group"><label class="form-label">Category *</label>
+          <select id="issue-category" class="form-control" required>
+            <option value="">Select issue category...</option>
+            <option value="Pothole">🕳️ Pothole</option>
+            <option value="Garbage">🗑️ Garbage / Illegal Dumping</option>
+            <option value="Streetlight">💡 Broken Streetlight</option>
+            <option value="Water Leakage">💧 Water Leakage</option>
+            <option value="Manhole Damage">⚠️ Manhole Damage</option>
+            <option value="Road Damage">🚧 Road Damage</option>
+            <option value="Other">📌 Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pin Location on Map *</label>
+          <p style="color:var(--clr-muted);font-size:13px;margin-bottom:10px">Click on the map to pin the exact issue location.</p>
+          <div id="report-map"></div>
+          <div id="location-selected" class="location-selected hidden"><i class="fas fa-map-marker-alt"></i><span id="location-coords">Location pinned</span></div>
+          <input type="hidden" id="issue-lat" /><input type="hidden" id="issue-lng" /><input type="hidden" id="issue-address" />
+        </div>
+        <div id="report-error" class="form-msg-error hidden"></div>
+        <button type="submit" class="btn btn-primary btn-full" id="submit-report-btn"><i class="fas fa-paper-plane"></i> Submit Report</button>
+        <p style="text-align:center;color:var(--clr-muted);font-size:13px;margin-top:12px"><i class="fas fa-lock"></i> You must be logged in to report.</p>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MAP PAGE -->
+<div id="page-map" class="page">
+  <div class="page-hero"><div class="container"><span class="section-tag"><i class="fas fa-map-marked-alt"></i> Public Map</span><h1>Live Issue Map</h1><p>View all reported civic issues across the city in real-time.</p></div></div>
+  <div class="container section-sm">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchMapTab('markers',this)"><i class="fas fa-map-marker-alt"></i> Issue Markers</button>
+      <button class="tab-btn" onclick="switchMapTab('heatmap',this)"><i class="fas fa-fire"></i> Heatmap View</button>
+    </div>
+    <div class="map-filter-bar"><div class="filters">
+      <div class="form-group"><label class="form-label">Category</label><select class="form-control" id="map-filter-cat" onchange="applyMapFilters()"><option value="">All Categories</option><option>Pothole</option><option>Garbage</option><option>Streetlight</option><option>Water Leakage</option><option>Manhole Damage</option><option>Road Damage</option><option>Other</option></select></div>
+      <div class="form-group"><label class="form-label">Status</label><select class="form-control" id="map-filter-status" onchange="applyMapFilters()"><option value="">All Statuses</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>
+      <button class="btn btn-secondary btn-sm" onclick="resetMapFilters()"><i class="fas fa-times"></i> Reset</button>
+    </div></div>
+    <div id="map-container"></div>
+    <div id="heatmap-container" class="hidden"></div>
+    <div style="display:flex;gap:24px;margin-top:16px;flex-wrap:wrap">
+      <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--clr-muted)"><span style="width:14px;height:14px;background:var(--clr-danger);border-radius:50%;display:inline-block"></span> Pending</span>
+      <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--clr-muted)"><span style="width:14px;height:14px;background:var(--clr-warning);border-radius:50%;display:inline-block"></span> In Progress</span>
+      <span style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--clr-muted)"><span style="width:14px;height:14px;background:var(--clr-success);border-radius:50%;display:inline-block"></span> Resolved</span>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div id="page-dashboard" class="page">
+  <div class="page-hero"><div class="container"><span class="section-tag"><i class="fas fa-tachometer-alt"></i> Dashboard</span><h1>Welcome back, <span id="dash-username" style="color:var(--clr-primary)">Citizen</span>!</h1><p>Track your reported issues and their resolution status.</p></div></div>
+  <div class="container section-sm">
+    <div class="dash-stats">
+      <div class="dash-stat"><div class="dash-stat-icon" style="background:rgba(99,102,241,0.12);color:var(--clr-accent)"><i class="fas fa-clipboard-list"></i></div><div><div class="dash-stat-val" id="d-total">0</div><div class="dash-stat-lbl">Total Reported</div></div></div>
+      <div class="dash-stat"><div class="dash-stat-icon" style="background:rgba(239,68,68,0.12);color:var(--clr-danger)"><i class="fas fa-clock"></i></div><div><div class="dash-stat-val" id="d-pending">0</div><div class="dash-stat-lbl">Pending</div></div></div>
+      <div class="dash-stat"><div class="dash-stat-icon" style="background:rgba(34,197,94,0.12);color:var(--clr-success)"><i class="fas fa-check-double"></i></div><div><div class="dash-stat-val" id="d-resolved">0</div><div class="dash-stat-lbl">Resolved</div></div></div>
+    </div>
+    <div class="grid-2">
+      <div><h3 style="font-family:var(--font-head);margin-bottom:16px">Your Issues</h3><div id="user-issues-list" class="grid-2" style="gap:16px"></div></div>
+      <div><h3 style="font-family:var(--font-head);margin-bottom:16px">Issue Breakdown</h3><div class="card" style="padding:20px"><div class="chart-container"><canvas id="dash-chart"></canvas></div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div id="page-admin" class="page">
+  <div class="page-hero"><div class="container"><span class="section-tag" style="color:var(--clr-secondary);background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.3)"><i class="fas fa-shield-alt"></i> Admin Panel</span><h1>Admin Dashboard</h1><p>Manage all reported civic issues — review, update and remove reports.</p></div></div>
+  <div class="container section-sm">
+    <div class="map-filter-bar" style="margin-bottom:24px"><div class="filters">
+      <div class="form-group"><label class="form-label">Category</label><select class="form-control" id="admin-filter-cat" onchange="renderAdminTable()"><option value="">All</option><option>Pothole</option><option>Garbage</option><option>Streetlight</option><option>Water Leakage</option><option>Manhole Damage</option><option>Road Damage</option><option>Other</option></select></div>
+      <div class="form-group"><label class="form-label">Status</label><select class="form-control" id="admin-filter-status" onchange="renderAdminTable()"><option value="">All</option><option>Pending</option><option>In Progress</option><option>Resolved</option></select></div>
+      <div class="form-group"><label class="form-label">Search</label><input type="text" class="form-control" id="admin-search" placeholder="Search title..." oninput="renderAdminTable()" /></div>
+    </div></div>
+    <div class="grid-4" style="margin-bottom:28px" id="admin-stats-row"></div>
+    <div class="card" style="padding:0"><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ID</th><th>Photo</th><th>Title</th><th>Category</th><th>Reporter</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody id="admin-tbody"></tbody></table></div></div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeAuthModal()"><i class="fas fa-times"></i></button>
+    <div class="auth-tabs"><button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Login</button><button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</button></div>
+    <div id="form-login">
+      <h2 class="modal-title">Welcome Back</h2><p class="modal-sub">Login to report and track civic issues.</p>
+      <div id="login-msg"></div>
+      <div class="form-group"><label class="form-label">Email</label><input type="email" id="login-email" class="form-control" placeholder="you@example.com" /></div>
+      <div class="form-group"><label class="form-label">Password</label><input type="password" id="login-password" class="form-control" placeholder="Your password" /></div>
+      <button class="btn btn-primary btn-full" onclick="handleLogin()"><i class="fas fa-sign-in-alt"></i> Login</button>
+      <p style="text-align:center;color:var(--clr-muted);font-size:12px;margin-top:12px">Demo: <b>admin@civic.com / admin123</b> &nbsp;|&nbsp; <b>user@civic.com / user123</b></p>
+    </div>
+    <div id="form-signup" class="hidden">
+      <h2 class="modal-title">Create Account</h2><p class="modal-sub">Join CivicConnect and make your city better.</p>
+      <div id="signup-msg"></div>
+      <div class="form-group"><label class="form-label">Full Name</label><input type="text" id="signup-name" class="form-control" placeholder="Rahul Sharma" /></div>
+      <div class="form-group"><label class="form-label">Email</label><input type="email" id="signup-email" class="form-control" placeholder="you@example.com" /></div>
+      <div class="form-group"><label class="form-label">Password</label><input type="password" id="signup-password" class="form-control" placeholder="Min 6 characters" /></div>
+      <div class="form-group"><label class="form-label">Confirm Password</label><input type="password" id="signup-confirm" class="form-control" placeholder="Repeat password" /></div>
+      <button class="btn btn-primary btn-full" onclick="handleSignup()"><i class="fas fa-user-plus"></i> Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHATBOT -->
+<button id="chatbot-fab" onclick="toggleChatbot()"><i class="fas fa-robot"></i></button>
+<div id="chatbot-window">
+  <div class="chat-header"><div><h4><i class="fas fa-robot"></i> CivicBot</h4><span>AI Assistant — Online</span></div><button class="chat-close" onclick="toggleChatbot()"><i class="fas fa-times"></i></button></div>
+  <div class="chat-messages" id="chat-messages"><div class="chat-msg bot">👋 Hi! I'm <strong>CivicBot</strong>. How can I help you today?</div></div>
+  <div class="chat-suggestions">
+    <span class="chat-chip" onclick="chatSend('How do I report an issue?')">How to report?</span>
+    <span class="chat-chip" onclick="chatSend('Track my complaint')">Track complaint</span>
+    <span class="chat-chip" onclick="chatSend('Emergency contacts')">Emergency contacts</span>
+  </div>
+  <div class="chat-input-row">
+    <input type="text" id="chat-input" placeholder="Ask CivicBot anything..." onkeypress="if(event.key==='Enter')chatSendInput()" />
+    <button class="chat-send" onclick="chatSendInput()"><i class="fas fa-paper-plane"></i></button>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div><div class="footer-logo">Civic<span>Connect</span></div><p class="footer-about">Empowering citizens to report and track civic issues in their city. Built for Final Year Computer Engineering Projects.</p><div class="social-links"><a class="social-link" href="#"><i class="fab fa-twitter"></i></a><a class="social-link" href="#"><i class="fab fa-facebook"></i></a><a class="social-link" href="#"><i class="fab fa-instagram"></i></a><a class="social-link" href="#"><i class="fab fa-github"></i></a></div></div>
+      <div><div class="footer-heading">Platform</div><ul class="footer-links"><li><a href="#" onclick="showPage('home')"><i class="fas fa-home"></i> Home</a></li><li><a href="#" onclick="showPage('report')"><i class="fas fa-flag"></i> Report Issue</a></li><li><a href="#" onclick="showPage('map')"><i class="fas fa-map"></i> Issue Map</a></li><li><a href="#" onclick="showPage('dashboard')"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li></ul></div>
+      <div><div class="footer-heading">Resources</div><ul class="footer-links"><li><a href="#" onclick="showPage('govt')"><i class="fas fa-phone"></i> Emergency Contacts</a></li><li><a href="#how-it-works"><i class="fas fa-info-circle"></i> How It Works</a></li></ul></div>
+      <div><div class="footer-heading">Contact</div><ul class="footer-links"><li><a href="#"><i class="fas fa-envelope"></i> support@civicconnect.in</a></li><li><a href="#"><i class="fas fa-phone"></i> 1800-CIVIC-01</a></li><li><a href="#"><i class="fas fa-map-marker-alt"></i> Mumbai, India</a></li></ul></div>
+    </div>
+    <div class="footer-bottom"><p>© 2024 CivicConnect. Final Year Computer Engineering Project.</p><p><i class="fas fa-code" style="color:var(--clr-primary)"></i> Built with ❤️ for Smart Cities</p></div>
+  </div>
+</footer>
+
+<div id="toast-container"></div>
+
+<script>
+// ── API BASE URL — points to your Node.js backend ─────────
+const API = 'http://localhost:5000/api';
+
+// ── Auth token stored in localStorage ────────────────────
+// After login, every API request sends: Authorization: Bearer <token>
+let authToken = localStorage.getItem('cc_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('cc_user') || 'null');
+
+// ── Centralized fetch wrapper with auth header ─────────────
+async function apiFetch(endpoint, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
+  // Don't set Content-Type for FormData (browser sets it with boundary)
+  if (options.body instanceof FormData) delete headers['Content-Type'];
+  const res = await fetch(`${API}${endpoint}`, { ...options, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Request failed');
+  return data;
+}
+
+// ── LOGIN ─────────────────────────────────────────────────
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-password').value;
+  const msgEl = document.getElementById('login-msg');
+  msgEl.innerHTML = '';
+  try {
+    const data = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password: pass })
+    });
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem('cc_token', authToken);
+    localStorage.setItem('cc_user', JSON.stringify(currentUser));
+    closeAuthModal();
+    updateNavForUser(currentUser);
+    showToast('success', `Welcome back, ${currentUser.name}! 👋`);
+    if (currentUser.role === 'admin') showPage('admin');
+    else showPage('dashboard');
+  } catch (err) {
+    msgEl.innerHTML = `<div class="form-msg-error"><i class="fas fa-times-circle"></i> ${err.message}</div>`;
+  }
+}
+
+// ── SIGNUP ────────────────────────────────────────────────
+async function handleSignup() {
+  const name    = document.getElementById('signup-name').value.trim();
+  const email   = document.getElementById('signup-email').value.trim();
+  const pass    = document.getElementById('signup-password').value;
+  const confirm = document.getElementById('signup-confirm').value;
+  const msgEl   = document.getElementById('signup-msg');
+  msgEl.innerHTML = '';
+  if (pass !== confirm) { msgEl.innerHTML = '<div class="form-msg-error">Passwords do not match.</div>'; return; }
+  if (pass.length < 6)  { msgEl.innerHTML = '<div class="form-msg-error">Password must be at least 6 characters.</div>'; return; }
+  try {
+    const data = await apiFetch('/auth/signup', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password: pass })
+    });
+    authToken = data.token;
+    currentUser = data.user;
+    localStorage.setItem('cc_token', authToken);
+    localStorage.setItem('cc_user', JSON.stringify(currentUser));
+    closeAuthModal();
+    updateNavForUser(currentUser);
+    showToast('success', `Account created! Welcome, ${currentUser.name}! 🎉`);
+    showPage('dashboard');
+  } catch (err) {
+    msgEl.innerHTML = `<div class="form-msg-error">${err.message}</div>`;
+  }
+}
+
+// ── LOGOUT ────────────────────────────────────────────────
+function logout() {
+  authToken = null; currentUser = null;
+  localStorage.removeItem('cc_token');
+  localStorage.removeItem('cc_user');
+  updateNavForGuest();
+  showPage('home');
+  showToast('info', 'Logged out successfully.');
+}
+
+function updateNavForUser(user) {
+  document.getElementById('btn-login-open').classList.add('hidden');
+  document.getElementById('btn-signup-open').classList.add('hidden');
+  document.getElementById('user-menu').classList.remove('hidden');
+  document.getElementById('user-name-nav').textContent = user.name.split(' ')[0];
+  document.getElementById('nav-dashboard-link').classList.remove('hidden');
+  if (user.role === 'admin') document.getElementById('nav-admin-link').classList.remove('hidden');
+}
+function updateNavForGuest() {
+  document.getElementById('btn-login-open').classList.remove('hidden');
+  document.getElementById('btn-signup-open').classList.remove('hidden');
+  document.getElementById('user-menu').classList.add('hidden');
+  document.getElementById('nav-dashboard-link').classList.add('hidden');
+  document.getElementById('nav-admin-link').classList.add('hidden');
+}
+
+// ── SUBMIT REPORT ─────────────────────────────────────────
+async function submitReport(e) {
+  e.preventDefault();
+  if (!currentUser) { openAuthModal('login'); return; }
+  const lat = document.getElementById('issue-lat').value;
+  const lng = document.getElementById('issue-lng').value;
+  if (!lat || !lng) {
+    document.getElementById('report-error').textContent = 'Please pin the location on the map.';
+    document.getElementById('report-error').classList.remove('hidden');
+    return;
+  }
+  document.getElementById('report-error').classList.add('hidden');
+  const btn = document.getElementById('submit-report-btn');
+  btn.textContent = 'Submitting...'; btn.disabled = true;
+
+  try {
+    // Use FormData to send file + fields together (multipart/form-data)
+    const fd = new FormData();
+    fd.append('title',       document.getElementById('issue-title').value);
+    fd.append('description', document.getElementById('issue-desc').value);
+    fd.append('category',    document.getElementById('issue-category').value);
+    fd.append('latitude',    lat);
+    fd.append('longitude',   lng);
+    fd.append('location',    document.getElementById('issue-address').value);
+    const imgFile = document.getElementById('issue-image').files[0];
+    if (imgFile) fd.append('image', imgFile);
+
+    const data = await apiFetch('/issues', { method: 'POST', body: fd });
+    document.getElementById('new-issue-id').textContent = data.issueId;
+    document.getElementById('report-form').classList.add('hidden');
+    document.getElementById('report-success').classList.remove('hidden');
+    showToast('success', `Issue ${data.issueId} submitted!`);
+  } catch (err) {
+    document.getElementById('report-error').textContent = err.message;
+    document.getElementById('report-error').classList.remove('hidden');
+  } finally {
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Report'; btn.disabled = false;
+  }
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────
+async function renderDashboard() {
+  if (!currentUser) return;
+  document.getElementById('dash-username').textContent = currentUser.name.split(' ')[0];
+  try {
+    const issues = await apiFetch('/issues/mine');
+    const pending  = issues.filter(i => i.status === 'Pending').length;
+    const inProg   = issues.filter(i => i.status === 'In Progress').length;
+    const resolved = issues.filter(i => i.status === 'Resolved').length;
+    document.getElementById('d-total').textContent    = issues.length;
+    document.getElementById('d-pending').textContent  = pending + inProg;
+    document.getElementById('d-resolved').textContent = resolved;
+    const container = document.getElementById('user-issues-list');
+    container.innerHTML = issues.length === 0
+      ? `<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-clipboard"></i><h3>No Issues Yet</h3><p>Start by reporting your first issue.</p><button class="btn btn-primary" onclick="showPage('report')" style="margin-top:16px"><i class="fas fa-plus"></i> Report Issue</button></div>`
+      : issues.map(buildIssueCard).join('');
+    renderDashChart(pending, inProg, resolved);
+  } catch (err) { showToast('error', 'Could not load dashboard: ' + err.message); }
+}
+
+function buildIssueCard(issue) {
+  const statusClass = issue.status === 'Pending' ? 'badge-pending' : issue.status === 'In Progress' ? 'badge-progress' : 'badge-resolved';
+  const date = new Date(issue.createdAt).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric'});
+  const img = issue.image?.startsWith('http') ? issue.image : `http://localhost:5000${issue.image}`;
+  return `<div class="issue-card animate-in"><img class="issue-card-img" src="${img}" alt="${issue.title}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=400&q=70'"/><div class="issue-card-body"><div class="issue-card-header"><span class="issue-card-title">${issue.title}</span><span class="badge ${statusClass}">${issue.status}</span></div><p style="color:var(--clr-muted);font-size:13px;margin-bottom:10px">${(issue.description||'').substring(0,80)}...</p><div class="issue-meta"><span class="issue-meta-item"><i class="fas fa-tag"></i> ${issue.category}</span><span class="issue-meta-item"><i class="fas fa-map-marker-alt"></i> ${issue.location}</span><span class="issue-meta-item"><i class="fas fa-calendar"></i> ${date}</span><span class="issue-meta-item"><i class="fas fa-hashtag"></i> ${issue.issueId}</span></div></div></div>`;
+}
+
+let dashChart = null;
+function renderDashChart(pending, inProg, resolved) {
+  const ctx = document.getElementById('dash-chart')?.getContext('2d');
+  if (!ctx) return;
+  if (dashChart) dashChart.destroy();
+  dashChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: { labels: ['Pending', 'In Progress', 'Resolved'], datasets: [{ data: [pending, inProg, resolved], backgroundColor: ['#ef4444','#f97316','#22c55e'], borderColor: '#161d2e', borderWidth: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 16, font: { size: 13 } } } }, cutout: '65%' }
+  });
+}
+
+// ── ADMIN TABLE ───────────────────────────────────────────
+async function renderAdminTable() {
+  const cat    = document.getElementById('admin-filter-cat')?.value    || '';
+  const status = document.getElementById('admin-filter-status')?.value || '';
+  const search = (document.getElementById('admin-search')?.value || '').toLowerCase();
+  try {
+    let qs = [];
+    if (cat)    qs.push(`category=${cat}`);
+    if (status) qs.push(`status=${status}`);
+    let issues = await apiFetch('/issues' + (qs.length ? '?' + qs.join('&') : ''));
+    if (search) issues = issues.filter(i => i.title.toLowerCase().includes(search));
+    const stats = document.getElementById('admin-stats-row');
+    if (stats) {
+      const all = await apiFetch('/stats');
+      stats.innerHTML = `
+        <div class="stat-card primary" style="padding:16px"><div class="stat-icon primary"><i class="fas fa-list"></i></div><span class="stat-num" style="font-size:28px">${all.total}</span><p class="stat-label">Total Issues</p></div>
+        <div class="stat-card accent" style="padding:16px"><div class="stat-icon accent"><i class="fas fa-clock"></i></div><span class="stat-num" style="font-size:28px">${all.pending}</span><p class="stat-label">Pending</p></div>
+        <div class="stat-card secondary" style="padding:16px"><div class="stat-icon secondary"><i class="fas fa-spinner"></i></div><span class="stat-num" style="font-size:28px">${all.inProgress}</span><p class="stat-label">In Progress</p></div>
+        <div class="stat-card success" style="padding:16px"><div class="stat-icon success"><i class="fas fa-check"></i></div><span class="stat-num" style="font-size:28px">${all.resolved}</span><p class="stat-label">Resolved</p></div>`;
+    }
+    const tbody = document.getElementById('admin-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = issues.length === 0
+      ? '<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--clr-muted)">No issues found.</td></tr>'
+      : issues.map(issue => {
+          const date = new Date(issue.createdAt).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'});
+          const img  = issue.image?.startsWith('http') ? issue.image : `http://localhost:5000${issue.image}`;
+          const reporter = issue.userId?.name || 'Unknown';
+          return `<tr><td style="font-size:12px;color:var(--clr-muted)">${issue.issueId}</td><td><img src="${img}" class="thumb" alt="" onerror="this.src='https://placehold.co/48x48/161d2e/666?text=?'"/></td><td><strong style="font-size:13px">${issue.title}</strong><p style="font-size:11px;color:var(--clr-muted)">${issue.location}</p></td><td style="font-size:12px">${issue.category}</td><td style="font-size:12px;color:var(--clr-muted)">${reporter}</td><td><select class="form-control" style="padding:6px 10px;font-size:12px;width:auto" onchange="updateIssueStatus('${issue.issueId}',this.value)"><option ${issue.status==='Pending'?'selected':''}>Pending</option><option ${issue.status==='In Progress'?'selected':''}>In Progress</option><option ${issue.status==='Resolved'?'selected':''}>Resolved</option></select></td><td style="font-size:12px;color:var(--clr-muted)">${date}</td><td><button class="btn btn-danger btn-sm" onclick="deleteIssue('${issue.issueId}')"><i class="fas fa-trash"></i></button></td></tr>`;
+        }).join('');
+  } catch (err) { showToast('error', 'Admin load failed: ' + err.message); }
+}
+
+async function updateIssueStatus(issueId, newStatus) {
+  try {
+    await apiFetch(`/issues/${issueId}/status`, { method: 'PATCH', body: JSON.stringify({ status: newStatus }) });
+    showToast('success', `${issueId} → ${newStatus}`);
+    renderAdminTable();
+  } catch (err) { showToast('error', err.message); }
+}
+
+async function deleteIssue(issueId) {
+  if (!confirm(`Delete ${issueId}?`)) return;
+  try {
+    await apiFetch(`/issues/${issueId}`, { method: 'DELETE' });
+    showToast('success', `${issueId} deleted.`);
+    renderAdminTable();
+  } catch (err) { showToast('error', err.message); }
+}
+
+// ── LOAD STATS ────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const s = await apiFetch('/stats');
+    const animateNum = (el, val) => {
+      if (!el) return;
+      let start = 0; const duration = 1800;
+      const t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min((now-t0)/duration, 1);
+        const e = 1 - Math.pow(1-p, 3);
+        el.textContent = Math.round(e*val).toLocaleString();
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    animateNum(document.getElementById('s-total'),    s.total);
+    animateNum(document.getElementById('s-resolved'), s.resolved);
+    animateNum(document.getElementById('s-pending'),  s.pending);
+    animateNum(document.getElementById('s-users'),    s.users);
+    document.getElementById('hero-s1').textContent = s.total.toLocaleString();
+    document.getElementById('hero-s2').textContent = s.resolved.toLocaleString();
+    document.getElementById('hero-s3').textContent = s.users.toLocaleString();
+  } catch {
+    ['s-total','s-resolved','s-pending','s-users'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '--';
+    });
+    ['hero-s1','hero-s2','hero-s3'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = '--';
+    });
+  }
+}
+
+// ── MAPS (same as before) ─────────────────────────────────
+const MUMBAI = [19.076, 72.877];
+let mainMap = null, heatMap = null, reportMap = null, govtMap = null;
+let reportPin = null, heatmapLayer = null, markerLayer = null;
+
+function initMainMap() {
+  if (mainMap) return;
+  mainMap = L.map('map-container').setView(MUMBAI, 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mainMap);
+  renderMapMarkers();
+}
+
+async function renderMapMarkers() {
+  if (!mainMap) return;
+  if (markerLayer) markerLayer.clearLayers();
+  markerLayer = L.layerGroup().addTo(mainMap);
+  const cat    = document.getElementById('map-filter-cat')?.value    || '';
+  const status = document.getElementById('map-filter-status')?.value || '';
+  try {
+    let qs = [];
+    if (cat)    qs.push(`category=${cat}`);
+    if (status) qs.push(`status=${status}`);
+    const issues = await apiFetch('/issues' + (qs.length ? '?' + qs.join('&') : ''));
+    issues.forEach(issue => {
+      const color = issue.status === 'Pending' ? '#ef4444' : issue.status === 'In Progress' ? '#f97316' : '#22c55e';
+      const icon  = L.divIcon({ className: '', html: `<div style="width:14px;height:14px;background:${color};border:2px solid #fff;border-radius:50%;box-shadow:0 0 8px ${color}88"></div>`, iconSize: [14,14] });
+      const img   = issue.image?.startsWith('http') ? issue.image : `http://localhost:5000${issue.image}`;
+      L.marker([issue.latitude, issue.longitude], { icon }).addTo(markerLayer).bindPopup(`<div style="font-family:sans-serif;min-width:200px"><img src="${img}" style="width:100%;height:120px;object-fit:cover;border-radius:6px;margin-bottom:8px" onerror="this.style.display='none'"/><strong>${issue.title}</strong><br><span style="font-size:12px;color:#666">📂 ${issue.category}</span><br><span style="font-size:12px;padding:2px 8px;border-radius:99px;background:${color}22;color:${color};display:inline-block;margin-top:4px">${issue.status}</span><p style="font-size:12px;color:#666;margin-top:6px">${issue.location}</p></div>`, { maxWidth: 220 });
+    });
+  } catch (err) { console.error('Map load error:', err); }
+}
+
+async function initHeatmap() {
+  if (heatMap) return;
+  heatMap = L.map('heatmap-container').setView(MUMBAI, 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(heatMap);
+  try {
+    const issues = await apiFetch('/issues');
+    const points  = issues.map(i => [i.latitude, i.longitude, 0.7]);
+    heatmapLayer = L.heatLayer(points, { radius: 35, blur: 20, maxZoom: 15, gradient: { 0.2: '#22c55e', 0.5: '#f97316', 1.0: '#ef4444' } }).addTo(heatMap);
+  } catch (err) { console.error('Heatmap error:', err); }
+}
+
+function initReportMap() {
+  if (reportMap) return;
+  reportMap = L.map('report-map').setView(MUMBAI, 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(reportMap);
+  reportMap.on('click', function(e) {
+    const { lat, lng } = e.latlng;
+    if (reportPin) reportMap.removeLayer(reportPin);
+    reportPin = L.marker([lat, lng]).addTo(reportMap);
+    document.getElementById('issue-lat').value = lat.toFixed(6);
+    document.getElementById('issue-lng').value = lng.toFixed(6);
+    document.getElementById('issue-address').value = `Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`;
+    document.getElementById('location-coords').textContent = `Pinned at ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    document.getElementById('location-selected').classList.remove('hidden');
+  });
+}
+
+function initGovtMap() {
+  if (govtMap) return;
+  govtMap = L.map('govt-map').setView([19.076, 72.8777], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(govtMap);
+  L.marker([19.076, 72.8777]).addTo(govtMap).bindPopup('<b>Municipal Corporation HQ</b><br>Civic Center, Mumbai').openPopup();
+}
+
+function switchMapTab(type, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (type === 'markers') {
+    document.getElementById('map-container').classList.remove('hidden');
+    document.getElementById('heatmap-container').classList.add('hidden');
+    setTimeout(() => mainMap?.invalidateSize(), 100);
+  } else {
+    document.getElementById('map-container').classList.add('hidden');
+    document.getElementById('heatmap-container').classList.remove('hidden');
+    initHeatmap();
+    setTimeout(() => heatMap?.invalidateSize(), 100);
+  }
+}
+
+function applyMapFilters() { renderMapMarkers(); }
+function resetMapFilters()  { document.getElementById('map-filter-cat').value = ''; document.getElementById('map-filter-status').value = ''; renderMapMarkers(); }
+
+// ── CHATBOT ───────────────────────────────────────────────
+const BOT_KB = [
+  { keys: ['report','how','submit','complaint'], reply: '📸 Click "Report Issue" → Upload photo → Add details → Pin location → Submit! You get a unique CC-ID.' },
+  { keys: ['track','status','progress','check'], reply: '🔍 Go to Dashboard after login. Issues show: Pending 🔴, In Progress 🟠, Resolved 🟢' },
+  { keys: ['emergency','police','ambulance','fire'], reply: '🚨 Police: 100 | Ambulance: 108 | Fire: 101 — Visit Government Contacts page for more.' },
+  { keys: ['issue','type','pothole','garbage','categories'], reply: '📋 You can report: Potholes, Garbage, Broken Streetlights, Water Leakage, Manhole Damage, Road Damage!' },
+  { keys: ['login','signup','register','account'], reply: '👤 Click Login or Sign Up in the navbar. Demo: user@civic.com / user123' },
+  { keys: ['map','heatmap','where'], reply: '🗺️ Visit Issue Map to see all reports. Toggle to Heatmap to see complaint density.' },
+  { keys: ['hello','hi','hey'], reply: '👋 Hello! I\'m CivicBot. Ask me how to report issues, track complaints, or find emergency contacts!' },
+  { keys: ['thanks','bye'], reply: '😊 You\'re welcome! Together we make our city better! 🏙️' }
+];
+function getBotReply(msg) {
+  const lower = msg.toLowerCase();
+  for (const e of BOT_KB) if (e.keys.some(k => lower.includes(k))) return e.reply;
+  return '🤔 Try asking about: reporting issues, tracking complaints, emergency contacts, or the map.';
+}
+function toggleChatbot() { document.getElementById('chatbot-window').classList.toggle('open'); }
+function chatSend(msg)   { appendChatMsg(msg,'user'); setTimeout(() => appendChatMsg(getBotReply(msg),'bot'), 600); }
+function chatSendInput() { const i = document.getElementById('chat-input'); const m = i.value.trim(); if (!m) return; i.value = ''; chatSend(m); }
+function appendChatMsg(text, who) { const b = document.getElementById('chat-messages'); const d = document.createElement('div'); d.className = `chat-msg ${who}`; d.innerHTML = text.replace(/\n/g,'<br>'); b.appendChild(d); b.scrollTop = b.scrollHeight; }
+
+// ── UTILITIES ─────────────────────────────────────────────
+function showPage(pageId) {
+  if ((pageId === 'dashboard' || pageId === 'report' || pageId === 'admin') && !currentUser) { openAuthModal('login'); return; }
+  if (pageId === 'admin' && currentUser?.role !== 'admin') { showToast('error', 'Admin access only.'); return; }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById(`page-${pageId}`);
+  if (el) el.classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  const an = document.getElementById(`nav-${pageId}`);
+  if (an) an.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    if (pageId === 'map')       { initMainMap(); renderMapMarkers(); }
+    if (pageId === 'report')    { initReportMap(); resetReportForm(); }
+    if (pageId === 'govt')      initGovtMap();
+    if (pageId === 'dashboard') renderDashboard();
+    if (pageId === 'admin')     renderAdminTable();
+  }, 50);
+}
+
+function openAuthModal(tab = 'login') { document.getElementById('auth-modal').classList.add('active'); switchAuthTab(tab); }
+function closeAuthModal() { document.getElementById('auth-modal').classList.remove('active'); }
+function switchAuthTab(tab) {
+  document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('form-signup').classList.toggle('hidden', tab !== 'signup');
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('login-msg').innerHTML = '';
+  document.getElementById('signup-msg').innerHTML = '';
+}
+document.getElementById('auth-modal').addEventListener('click', function(e) { if (e.target === this) closeAuthModal(); });
+
+function previewImage(input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { const p = document.getElementById('upload-preview'); p.src = e.target.result; p.classList.remove('hidden'); document.getElementById('upload-placeholder').style.display = 'none'; };
+  reader.readAsDataURL(file);
+}
+
+function resetReportForm() {
+  document.getElementById('report-form').classList.remove('hidden');
+  document.getElementById('report-success').classList.add('hidden');
+  document.getElementById('report-form').reset();
+  document.getElementById('upload-preview').classList.add('hidden');
+  document.getElementById('upload-placeholder').style.display = '';
+  document.getElementById('issue-lat').value = '';
+  document.getElementById('issue-lng').value = '';
+  document.getElementById('location-selected').classList.add('hidden');
+}
+
+function toggleNav() { document.getElementById('navLinks').classList.toggle('open'); }
+window.addEventListener('scroll', () => document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20));
+
+function showToast(type, message) {
+  const icons = { success:'check-circle', error:'times-circle', info:'info-circle' };
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<i class="fas fa-${icons[type]}"></i><span>${message}</span>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+// ── INIT ──────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  if (currentUser) updateNavForUser(currentUser);
+  loadStats();
+});
+</script>
+</body>
+</html>
